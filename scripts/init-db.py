@@ -1,6 +1,7 @@
 import sqlite3
+from pathlib import Path
 
-db_path = r'D:\CODINGGG\HORA-APP\hora\hora.db'
+db_path = Path(__file__).resolve().parent.parent / 'hora.db'
 conn = sqlite3.connect(db_path)
 cur = conn.cursor()
 
