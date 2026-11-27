@@ -31,3 +31,20 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Personal data and machine-specific files: never published
+*.db-journal
+*.sqlite
+*.sqlite3
+.hora-backups/
+window-state.json
+preferences.json
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+coverage
+.claude/
+.agents/

@@ -61,3 +61,29 @@ export const notes = sqliteTable('notes', {
   createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
 });
+
+// 6. Trackers: customizable logs. Options and daily check-ins are small JSON arrays on the tracker.
+export const trackers = sqliteTable('trackers', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  mode: text('mode').notNull().default('daily'), // 'daily' | 'list'
+  color: text('color').notNull().default('#007aff'),
+  icon: text('icon').notNull().default('check'),
+  options: text('options').notNull().default('[]'),
+  slots: text('slots').notNull().default('[]'),
+  orderIndex: integer('order_index').default(0),
+  createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
+});
+
+// 7. Tracker entries: one per day and check-in (daily), or one per item (list).
+export const trackerEntries = sqliteTable('tracker_entries', {
+  id: text('id').primaryKey(),
+  trackerId: text('tracker_id').notNull().references(() => trackers.id, { onDelete: 'cascade' }),
+  date: text('date').notNull(), // YYYY-MM-DD
+  slotId: text('slot_id').notNull().default(''),
+  optionId: text('option_id').notNull(),
+  title: text('title').notNull().default(''),
+  note: text('note').notNull().default(''),
+  createdAt: integer('created_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).$defaultFn(() => new Date()),
+});

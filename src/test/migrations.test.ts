@@ -6,7 +6,7 @@ import { migrate } from '../../db/migrate';
 it('opens a fresh database and can migrate twice', () => {
   const sqlite = new DatabaseSync(':memory:'); migrate(sqlite); migrate(sqlite);
   const tables = sqlite.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name);
-  expect(tables).toEqual(expect.arrayContaining(['boards', 'notes', 'protocols', 'protocol_logs', 'users'])); sqlite.close();
+  expect(tables).toEqual(expect.arrayContaining(['boards', 'notes', 'protocols', 'protocol_logs', 'users', 'trackers', 'tracker_entries'])); sqlite.close();
 });
 it('upgrades an old workspace without changing stored writing', () => {
   const sqlite = new DatabaseSync(':memory:');

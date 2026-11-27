@@ -32,7 +32,7 @@ describe('board layout', () => {
   it('clamps a wide card to the available columns', () => { expect(boardSpan({ width: 960, height: 300 }, 2)).toEqual({ cols: 2, rows: 3 }); });
 });
 describe('backup validation', () => {
-  const workspace: Workspace = { user: DEFAULT_USER, boards: [], protocols: [habit] };
+  const workspace: Workspace = { user: DEFAULT_USER, boards: [], protocols: [habit], trackers: [] };
   it('accepts a valid backup', () => { expect(validateBackup({ version: 1, workspace })).toEqual(workspace); });
   it('rejects unknown versions and duplicate dates before restoring', () => {
     expect(() => validateBackup({ version: 2, workspace })).toThrow();

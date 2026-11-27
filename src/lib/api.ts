@@ -1,14 +1,18 @@
 import type { DesktopAPI, Workspace, Item, Protocol, Board } from './model';
 import { DEFAULT_USER } from './model';
 import { localDate } from './dates';
-import { validateBackup } from './validation';
+import { record, text, validateBackup } from './validation';
+import { keptEntries, resolveTracker, resolveTrackerEntry } from './trackers';
 
 export const BROWSER_KEY = 'hora.studio.workspace.v1';
 export const isDesktop = !!window.electronAPI;
+/** The modifier key label shown in shortcuts: ⌘ on Apple platforms, Ctrl elsewhere. */
+export const modKey = window.electronAPI?.platform === 'darwin' || /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
 const read = (): Workspace => {
   const data = localStorage.getItem(BROWSER_KEY);
-  return data ? validateBackup(JSON.parse(data)) : { user: { ...DEFAULT_USER }, boards: [], protocols: [] };
+  return data ? validateBackup(JSON.parse(data)) : { user: { ...DEFAULT_USER }, boards: [], protocols: [], trackers: [] };
 };
+const safety = (workspace: Workspace) => localStorage.setItem(`${BROWSER_KEY}.safety`, JSON.stringify({ version: 1, workspace }));
 const write = (workspace: Workspace) => localStorage.setItem(BROWSER_KEY, JSON.stringify({ version: 1, workspace: validateBackup({ version: 1, workspace }) }));
 export function download(name: string, content: string, type = 'text/plain') {
   const url = URL.createObjectURL(new Blob([content], { type })); const link = document.createElement('a');
@@ -20,7 +24,7 @@ const browserAPI: DesktopAPI = {
   async saveBoard(data) {
     const ws = read(); const existing = ws.boards.find(board => board.id === data.id); const id = data.id || crypto.randomUUID();
     if (existing) Object.assign(existing, data);
-    else ws.boards.push({ title: 'Untitled board', color: '#477869', isPinned: false, orderIndex: ws.boards.length, width: 320, height: 300, createdAt: new Date().toISOString(), items: [], ...data, id } as Board);
+    else ws.boards.push({ title: 'Untitled board', color: '#007aff', isPinned: false, orderIndex: ws.boards.length, width: 320, height: 300, createdAt: new Date().toISOString(), items: [], ...data, id } as Board);
     write(ws); return id;
   },
   async deleteBoard(id) { const ws = read(); localStorage.setItem(`${BROWSER_KEY}.safety`, JSON.stringify({ version: 1, workspace: ws })); ws.boards = ws.boards.filter(board => board.id !== id); write(ws); },
@@ -45,12 +49,12 @@ const browserAPI: DesktopAPI = {
   async dailyNote(date) {
     const ws = read(); const existing = ws.boards.flatMap(board => board.items).find(item => item.dailyDate === date); if (existing) return existing.id;
     let board = ws.boards.find(entry => entry.id === 'hora-daily-pages');
-    if (!board) { board = { id: 'hora-daily-pages', title: 'Daily pages', color: '#bb8155', isPinned: false, orderIndex: ws.boards.length, width: 320, height: 300, createdAt: new Date().toISOString(), items: [] }; ws.boards.push(board); }
+    if (!board) { board = { id: 'hora-daily-pages', title: 'Daily pages', color: '#ff9500', isPinned: false, orderIndex: ws.boards.length, width: 320, height: 300, createdAt: new Date().toISOString(), items: [] }; ws.boards.push(board); }
     const id = crypto.randomUUID(); board.items.push({ id, boardId: board.id, title: date, type: 'note', content: '## On my mind\n\n\n## Today\n\n- [ ] \n\n## A note to remember\n\n', dailyDate: date, tags: ['journal'], parentId: null, isDone: false, priority: 'None', deadline: null, isPinned: false, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }); write(ws); return id;
   },
   async saveProtocol(data) {
     const ws = read(); const existing = ws.protocols.find(entry => entry.id === data.id); const id = data.id || crypto.randomUUID();
-    if (existing) Object.assign(existing, data); else ws.protocols.push({ title: 'New habit', group: 'Personal', color: '#477869', targetDays: 7, createdAt: new Date().toISOString(), logs: [], ...data, id } as Protocol);
+    if (existing) Object.assign(existing, data); else ws.protocols.push({ title: 'New habit', group: 'Personal', color: '#34c759', targetDays: 7, createdAt: new Date().toISOString(), logs: [], ...data, id } as Protocol);
     write(ws); return id;
   },
   async deleteProtocol(id) { const ws = read(); localStorage.setItem(`${BROWSER_KEY}.safety`, JSON.stringify({ version: 1, workspace: ws })); ws.protocols = ws.protocols.filter(protocol => protocol.id !== id); write(ws); },
@@ -59,6 +63,22 @@ const browserAPI: DesktopAPI = {
     if (!protocol || data.date > localDate() || (protocol.createdAt && data.date < localDate(new Date(protocol.createdAt)))) throw new Error('This day is outside the habit schedule.');
     protocol.logs = protocol.logs.filter(log => log.date !== data.date); if (data.status !== 'none') protocol.logs.push({ date: data.date, status: data.status }); write(ws);
   },
+  async saveTracker(data) {
+    const ws = read(); const input = record(data); const id = input.id === undefined ? crypto.randomUUID() : text(input.id, 200);
+    const existing = ws.trackers.find(tracker => tracker.id === id); const definition = resolveTracker(existing, data, id);
+    if (existing) {
+      const entries = keptEntries(definition, existing.entries); if (entries.length !== existing.entries.length) safety(read());
+      Object.assign(existing, definition, { entries });
+    } else ws.trackers.push({ ...definition, orderIndex: ws.trackers.length, createdAt: new Date().toISOString(), entries: [] });
+    write(ws); return id;
+  },
+  async deleteTracker(id) { const ws = read(); safety(ws); ws.trackers = ws.trackers.filter(tracker => tracker.id !== id); write(ws); },
+  async saveTrackerEntry(data) {
+    const ws = read(); const tracker = ws.trackers.find(entry => entry.id === record(data).trackerId); if (!tracker) throw new Error('This tracker no longer exists.');
+    const entry = resolveTrackerEntry(tracker, data, new Date(), () => crypto.randomUUID());
+    tracker.entries = [...tracker.entries.filter(current => current.id !== entry.id), entry]; write(ws); return entry.id;
+  },
+  async deleteTrackerEntry(id) { const ws = read(); for (const tracker of ws.trackers) tracker.entries = tracker.entries.filter(entry => entry.id !== id); write(ws); },
   async saveUser(user) { const ws = read(); ws.user = user; write(ws); },
   async exportBackup() { download(`HORA-${localDate()}.json`, JSON.stringify({ version: 1, workspace: read() }, null, 2), 'application/json'); return true; },
   async importBackup() {

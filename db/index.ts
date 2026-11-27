@@ -11,6 +11,9 @@ export async function openDatabase(dbPath: string) {
   const sqlite = new Database(dbPath);
   sqlite.pragma('journal_mode = WAL');
   sqlite.pragma('foreign_keys = ON');
+  // WAL makes NORMAL durable across application crashes while keeping writes fast.
+  sqlite.pragma('synchronous = NORMAL');
+  sqlite.pragma('busy_timeout = 5000');
   if (existed && Number(sqlite.pragma('user_version', { simple: true })) < 1) {
     await sqlite.backup(`${dbPath}.before-studio-${Date.now()}.bak`);
   }

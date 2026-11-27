@@ -19,12 +19,15 @@ function NoteDocument({ note }: { note: Item }) {
   const save = useCallback(async () => {
     const value = latest.current; const signature = JSON.stringify(value); if (signature === saved.current || discard.current) return;
     setStatus('saving');
-    const payload: ItemInput = { id: note.id, title: value.title, content: value.content, tags: tagsFromText(value.tags), boardId: value.boardId };
+    // An image's content is its stored picture (a URL on desktop): never send it back from the editor.
+    const payload: ItemInput = { id: note.id, title: value.title, tags: tagsFromText(value.tags), boardId: value.boardId, ...(note.type === 'attachment' ? {} : { content: value.content }) };
     if (value.boardId !== note.boardId) payload.parentId = null;
-    const result = await act(client => client.saveNote(payload));
+    // Autosave fires while typing: patch this note locally instead of re-reading every note and image.
+    const result = await act(client => client.saveNote(payload), undefined, { refresh: false });
+    if (result) useWorkspace.getState().patchItem(note.id, { title: value.title.trim() || 'Untitled', ...(payload.content === undefined ? {} : { content: payload.content }), tags: payload.tags, boardId: value.boardId, ...(payload.parentId === null ? { parentId: null } : {}), updatedAt: new Date().toISOString() });
     if (result) { saved.current = signature; if (JSON.stringify(latest.current) === signature) { setStatus('saved'); localStorage.removeItem(draftKey); } else setStatus('pending'); }
     else setStatus('error');
-  }, [act, note.id, note.boardId, draftKey]);
+  }, [act, note.id, note.boardId, note.type, draftKey]);
   const saveRef = useRef(save);
   useEffect(() => { saveRef.current = save; }, [save]);
   useEffect(() => { const timer = setTimeout(() => void save(), 800); return () => clearTimeout(timer); }, [draft, save]);

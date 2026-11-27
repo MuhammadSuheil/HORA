@@ -1,7 +1,7 @@
 {
   "name": "hora",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -16,34 +16,25 @@
     "test:e2e": "playwright test",
     "dev:web": "vite --mode browser",
     "typecheck": "tsc -b",
-    "dist": "npm run build && electron-builder --win --dir",
+    "dist": "npm run build && electron-builder --win nsis",
     "test:desktop": "node scripts/desktop-smoke.mjs",
+    "test:perf": "node scripts/perf-check.mjs",
     "rebuild:native": "electron-rebuild -f -w better-sqlite3",
-    "postinstall": "electron-builder install-app-deps"
+    "postinstall": "electron-builder install-app-deps",
+    "dist:dir": "npm run build && electron-builder --win --dir",
+    "test:package": "node scripts/package-smoke.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource/instrument-serif": "^5.3.0",
-    "@fontsource/manrope": "^5.3.0",
-    "@tailwindcss/vite": "^4.2.4",
-    "better-sqlite3": "^12.9.0",
-    "clsx": "^2.1.1",
-    "drizzle-orm": "^0.45.2",
-    "framer-motion": "^12.38.0",
-    "lucide-react": "^1.14.0",
-    "react": "^19.2.5",
-    "react-dom": "^19.2.5",
-    "react-markdown": "^10.1.0",
-    "react-router-dom": "^7.15.0",
-    "recharts": "^3.8.1",
-    "remark-gfm": "^4.0.1",
-    "tailwind-merge": "^3.5.0",
-    "zustand": "^5.0.13"
+    "better-sqlite3": "^12.9.0"
   },
   "devDependencies": {
     "@electron/rebuild": "^4.0.4",
     "@eslint/js": "^10.0.1",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource/instrument-serif": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
     "@playwright/test": "^1.64.1",
+    "@tailwindcss/vite": "^4.2.4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@types/better-sqlite3": "^7.6.13",
@@ -52,16 +43,27 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
     "autoprefixer": "^10.5.0",
+    "clsx": "^2.1.1",
     "drizzle-kit": "^0.31.10",
+    "drizzle-orm": "^0.45.2",
     "electron": "^41.5.0",
     "electron-builder": "^26.8.1",
     "esbuild": "^0.28.0",
     "eslint": "^10.2.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.2",
+    "framer-motion": "^12.38.0",
     "globals": "^17.5.0",
     "jsdom": "^29.1.1",
+    "lucide-react": "^1.14.0",
     "postcss": "^8.5.14",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.15.0",
+    "recharts": "^3.8.1",
+    "remark-gfm": "^4.0.1",
+    "tailwind-merge": "^3.5.0",
     "tailwindcss": "^4.2.4",
     "tsx": "^4.21.0",
     "typescript": "~6.0.2",
@@ -69,14 +71,17 @@
     "vite": "^8.0.10",
     "vite-plugin-electron": "^0.29.1",
     "vite-plugin-electron-renderer": "^0.14.7",
-    "vitest": "^4.1.5"
+    "vitest": "^4.1.5",
+    "zustand": "^5.0.13"
   },
   "main": "dist-electron/main.js",
   "build": {
     "appId": "com.hora.workspace",
     "productName": "HORA",
+    "copyright": "Copyright © 2026 HORA",
     "directories": {
-      "output": "release"
+      "output": "release",
+      "buildResources": "build"
     },
     "files": [
       "dist/**",
@@ -87,11 +92,24 @@
       "**/node_modules/better-sqlite3/**"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico",
+      "artifactName": "HORA-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "HORA",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "uninstallDisplayName": "HORA"
     }
-  }
+  },
+  "description": "A local desktop workspace for notes, tasks, and daily habits.",
+  "author": "HORA"
 }
