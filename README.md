@@ -6,7 +6,7 @@
 
 **A calm, local-first desktop workspace for notes, tasks, habits — and anything else you want to keep track of.**
 
-[![Version](https://img.shields.io/badge/version-0.5.0-007aff?style=flat-square)](#download)
+[![Version](https://img.shields.io/badge/version-0.5.1-007aff?style=flat-square)](#download)
 [![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows&logoColor=white)](#download)
 [![Electron](https://img.shields.io/badge/Electron-41-47848f?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
@@ -18,9 +18,12 @@
 
 <br/>
 
-<img src="docs/screenshots/splash.webp" width="720" alt="The HORA splash: the hora wordmark over a moving blue-violet gradient, which pixelates and dissolves in a diagonal sweep into the workspace"/>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/splash-dark.webp"/>
+  <img src="docs/screenshots/splash.webp" width="720" alt="The HORA splash: the hora wordmark over a softly moving gradient, which pixelates and dissolves in a diagonal sweep into the workspace"/>
+</picture>
 
-<sub>The launch splash: the wordmark over a drifting gradient, then a pixel-dissolve sweep into your workspace.</sub>
+<sub>The launch splash follows your appearance — white in light mode, near-black in dark. The wordmark rises in letter by letter, then pixel-dissolves into your workspace.</sub>
 
 </div>
 
@@ -181,7 +184,7 @@ flowchart LR
 - **Data safety:** additive migrations, a backup before every migration, delete, and import (the newest 20 delete backups are kept), and JSON export/import that validates before replacing anything.
 - **Performance:** a full reload of 1,000+ items takes ~25 ms; saving a note ~1 ms; images stream over a cacheable `hora-asset://` protocol instead of being inlined; no long tasks while typing.
 - **Window:** sized to your screen on first launch (at most 1280×820) and always kept fully on-screen — restoring from maximised never overflows.
-- **Splash:** drawn on a canvas by a tiny script so it's part of the very first paint; the exit pixelates the frame and dissolves it in a diagonal sweep. Honors *Reduce Motion*.
+- **Splash:** drawn on a canvas by a tiny script so it's part of the very first paint, in white or near-black to match your appearance setting. The letters rise in one by one and the dot springs in (transforms only, no per-frame blur), starting once the app's code has loaded so it stays smooth; the exit pixelates the frame and dissolves it in a diagonal sweep. Honors *Reduce Motion*.
 - **Design:** Apple system colours, Inter, frosted glass over Windows 11 acrylic, spring physics, and a *Reduce Transparency* setting.
 
 </details>
