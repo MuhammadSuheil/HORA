@@ -23,7 +23,7 @@
   <img src="docs/screenshots/splash.webp" width="720" alt="The HORA splash: the hora wordmark over a softly moving gradient, which pixelates and dissolves in a diagonal sweep into the workspace"/>
 </picture>
 
-<sub>The launch splash follows your appearance — white in light mode, near-black in dark. The wordmark rises in letter by letter, then pixel-dissolves into your workspace.</sub>
+<sub>Hora App home screen</sub>
 
 </div>
 
