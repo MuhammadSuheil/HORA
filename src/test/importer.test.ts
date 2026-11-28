@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planImport, splitFrontmatter, frontmatter, inlineTags, kindOf, type SourceFile } from '../lib/importer';
-import { wikiLinks } from '../lib/model';
+import { assetIndex, noteAssets, noteCover, wikiLinks, type Item } from '../lib/model';
 
 const ids = () => { let next = 0; return () => `id-${++next}`; };
 const png = 'data:image/png;base64,iVBORw0KGgo=';
@@ -80,5 +80,27 @@ describe('Obsidian syntax', () => {
   });
   it('wiki links resolve aliases and headings to the note title', () => {
     expect(wikiLinks('[[Plan|the plan]] [[Home#Intro]] ![[Diagram]]')).toEqual(['Plan', 'Home', 'Diagram']);
+  });
+});
+
+describe('images inside notes', () => {
+  const base: Item = { id: '', boardId: 'b', parentId: null, title: '', content: '', type: 'note', isDone: false, priority: 'None', deadline: null, isPinned: false, tags: [], dailyDate: null, createdAt: null, updatedAt: null };
+  const photo = { ...base, id: 'photo', type: 'attachment' as const, title: 'fish.png', content: 'hora-asset://attachment/photo?v=1' };
+  const loose = { ...base, id: 'loose', type: 'attachment' as const, title: 'loose.png', content: 'data:image/png;base64,AA' };
+  const pdf = { ...base, id: 'pdf', type: 'file' as const, title: 'brief.pdf', content: 'D:\\brief.pdf' };
+  const daily = { ...base, id: 'daily', title: '2026-11-28', content: '## Today\n- [ ] \n\n![image.png](attachment:photo)\n[brief](attachment:pdf)' };
+  const obsidian = { ...base, id: 'obsidian', title: 'Trip', content: 'Text first. ![[loose.png|300]]' };
+  const plain = { ...base, id: 'plain', title: 'Plain', content: 'No pictures here.' };
+  const items = [photo, loose, pdf, daily, plain];
+  it('treats images a note embeds or links as part of that note', () => {
+    expect([...noteAssets(items)].sort()).toEqual(['pdf', 'photo']);
+    expect([...noteAssets([...items, obsidian])].sort()).toEqual(['loose', 'pdf', 'photo']);
+  });
+  it('uses a note’s first image as its cover', () => {
+    const index = assetIndex([...items, obsidian]);
+    expect(noteCover(daily, index)).toBe(photo.content);
+    expect(noteCover(obsidian, index)).toBe(loose.content);
+    expect(noteCover(plain, index)).toBeNull();
+    expect(noteCover({ ...plain, content: '[brief](attachment:pdf)' }, index)).toBeNull();
   });
 });

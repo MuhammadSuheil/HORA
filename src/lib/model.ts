@@ -100,6 +100,7 @@ export const excerpt = (value: string, limit = 140) => value
   .replace(/!\[\[[^\]\n]*\]\]|!\[[^\]\n]*\]\([^)\n]*\)/g, ' ')
   .replace(/\[\[([^\]\n|]*\|)?([^\]\n]*)\]\]/g, '$2')
   .replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')
+  .replace(/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s*)?/gm, '')
   .replace(/[#*`>[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, limit);
 /** The note a wiki link points to: [[Note]], [[Note|alias]], [[Note#Heading]], or an embed ![[Note]]. */
 export const linkTarget = (inner: string) => inner.split('|')[0].split('#')[0].trim();
@@ -108,6 +109,39 @@ export function wikiLinks(content: string): string[] {
 }
 /** Markdown references to stored images and linked files use this scheme: ![name](attachment:<item id>). */
 export const ATTACHMENT_SCHEME = 'attachment:';
+/** Images in a note, in order: ![alt](attachment:id or data:/hora-asset: URL) and Obsidian ![[name]] embeds. */
+const IMAGE_EMBED = /!\[[^\]\n]*\]\(<?([^)\s>]+)>?[^)\n]*\)|!\[\[([^\]\n|#]+)/g;
+/** Stored images and linked files, looked up by id or (for ![[name]] embeds) by title. */
+export function assetIndex(items: Item[]) {
+  const byId = new Map<string, Item>(); const byTitle = new Map<string, Item>();
+  for (const item of items) if (item.type === 'attachment' || item.type === 'file') { byId.set(item.id, item); if (!byTitle.has(item.title.toLowerCase())) byTitle.set(item.title.toLowerCase(), item); }
+  return { byId, byTitle };
+}
+type AssetIndex = ReturnType<typeof assetIndex>;
+/** Attachments a note refers to, by id. */
+export function referencedAssets(content: string, index: AssetIndex): Item[] {
+  const found: Item[] = [];
+  for (const match of content.matchAll(/\]\(attachment:([^)\s]+)\)/g)) { const item = index.byId.get(match[1]); if (item) found.push(item); }
+  for (const match of content.matchAll(/!\[\[([^\]\n|#]+)/g)) { const item = index.byTitle.get(match[1].trim().toLowerCase()); if (item) found.push(item); }
+  return found;
+}
+/** Images that belong to a note (embedded or linked from one): shown inside it, not as items of their own. */
+export function noteAssets(items: Item[]): Set<string> {
+  const index = assetIndex(items); const ids = new Set<string>();
+  for (const item of items) if (item.type === 'note' && (item.content.includes(ATTACHMENT_SCHEME) || item.content.includes('![['))) for (const asset of referencedAssets(item.content, index)) ids.add(asset.id);
+  return ids;
+}
+/** A note's first image, as a URL to show on cards, or null. */
+export function noteCover(note: Item, index: AssetIndex): string | null {
+  if (note.type !== 'note') return null;
+  for (const match of note.content.matchAll(IMAGE_EMBED)) {
+    if (match[2]) { const item = index.byTitle.get(match[2].trim().toLowerCase()); if (item?.type === 'attachment' && isImageSource(item.content)) return item.content; continue; }
+    const url = match[1];
+    if (url.startsWith(ATTACHMENT_SCHEME)) { const item = index.byId.get(url.slice(ATTACHMENT_SCHEME.length)); if (item?.type === 'attachment' && isImageSource(item.content)) return item.content; }
+    else if (isImageSource(url)) return url;
+  }
+  return null;
+}
 export const fileExtension = (name: string) => { const dot = name.lastIndexOf('.'); return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLowerCase() : ''; };
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`; const units = ['KB', 'MB', 'GB']; let value = bytes / 1024; let unit = 0;

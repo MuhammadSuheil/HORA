@@ -123,3 +123,6 @@
 .recent-card footer span { padding: 2px 8px; border-radius: 6px; font-weight: 500; color: color-mix(in srgb, var(--board-color) 80%, var(--text)); background: color-mix(in srgb, var(--board-color) 13%, transparent); }
 .new-note-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 176px; border-radius: var(--radius-lg); border: 1.5px dashed var(--border-strong); color: var(--secondary); font-size: 14px; font-weight: 500; transition: border-color .2s, background-color .2s, color .2s; }
 .new-note-card:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+
+.recent-cover { display: block; width: 100%; height: 96px; margin: 2px 0 8px; border-radius: 10px; object-fit: cover; box-shadow: 0 0 0 .5px var(--border); }
+.recent-card p.with-cover { -webkit-line-clamp: 2; }

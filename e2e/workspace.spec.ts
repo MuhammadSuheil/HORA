@@ -339,6 +339,12 @@ test('files dropped on a board become notes and images; files dropped into a not
   await page.keyboard.press('Control+s'); await page.goto('/#/notes');
   await expect(card.getByRole('button', { name: 'Attachments', exact: true })).toBeVisible();
   await expect(card.getByRole('img', { name: 'shelf.png' })).toBeVisible();
+  // All Notes: the embedded image is part of its note (shown as the note's cover), not a card of its own.
+  await page.goto('/#/library');
+  const groceries = page.locator('.library-note').filter({ hasText: 'Groceries' });
+  await expect(groceries.locator('img.library-thumbnail')).toBeVisible();
+  await expect(page.locator('.library-note').filter({ has: page.getByRole('heading', { name: 'shelf.png' }) })).toHaveCount(0);
+  await expect(page.locator('.library-note').filter({ has: page.getByRole('heading', { name: 'receipt.png' }) })).toHaveCount(1);
 });
 
 test('an Obsidian vault imports as boards with links, embeds, tags, and properties', async ({ page }, testInfo) => {

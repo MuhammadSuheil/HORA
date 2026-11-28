@@ -242,3 +242,7 @@
 .linked-file-status.missing { color: var(--danger-ink); }
 .linked-file-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0; }
 .linked-file-view small { font-size: 12px; color: var(--muted); }
+
+/* A note's first image as its cover: on All Notes cards, Overview's recent notes, and Shelter rows */
+.library-note-content p.with-cover { margin-top: 8px; -webkit-line-clamp: 2; }
+.board-note-cover { flex-shrink: 0; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; box-shadow: 0 0 0 .5px var(--border); }

@@ -6,13 +6,13 @@
 
 **A calm, local-first desktop workspace for notes, tasks, habits — and anything else you want to keep track of.**
 
-[![Version](https://img.shields.io/badge/version-0.6.0-007aff?style=flat-square)](#download)
+[![Version](https://img.shields.io/badge/version-0.6.1-007aff?style=flat-square)](#download)
 [![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows&logoColor=white)](#download)
 [![Electron](https://img.shields.io/badge/Electron-41-47848f?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![SQLite](https://img.shields.io/badge/SQLite-local-003b57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Tests](https://img.shields.io/badge/tests-39%20unit%20%C2%B7%2016%20e2e-34c759?style=flat-square)](#quality)
+[![Tests](https://img.shields.io/badge/tests-41%20unit%20%C2%B7%2016%20e2e-34c759?style=flat-square)](#quality)
 
 [Download](#download) · [Tour](#a-quick-tour) · [Trackers](#trackers-track-anything) · [From Obsidian](#coming-from-obsidian) · [How it works](#how-it-works) · [Develop](#develop)
 
@@ -286,7 +286,7 @@ hora/
 | Check | Command | Covers |
 | --- | --- | --- |
 | Lint & types | `npm run lint` | ESLint + strict TypeScript |
-| Unit | `npm test` | Dates, streaks, layout, backups, store, tracker rules & statistics, Obsidian import planning (39 tests) |
+| Unit | `npm test` | Dates, streaks, layout, backups, store, tracker rules & statistics, Obsidian import planning, note covers (41 tests) |
 | Browser | `npm run test:e2e` | 16 workflows: notes, Shelter drag & resize, menus, habits, trackers, tracker editor, file drops, vault import, backup round trip, splash, heatmap, no overflow from 390 px to desktop |
 | Desktop | `npm run test:desktop` | Electron + SQLite on an isolated database: migrations, CRUD, image protocol, trackers, linked files, window fitting, heatmap hover, tray actions |
 | Performance | `npm run test:perf` | Startup, IPC, typing, and Task Manager memory/CPU through close → tray-only → wake |
