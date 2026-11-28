@@ -2,13 +2,14 @@
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile, writeFile, stat, readdir, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { eq, and, inArray } from 'drizzle-orm';
 import { openDatabase } from '../db/index';
 import { users, protocols, protocolLogs, boards, notes, trackers, trackerEntries } from '../db/schema';
 import type { Item, Workspace, User, LogStatus, Theme, AppCommand, Tracker, TrackerIcon } from '../src/lib/model';
+import { ITEM_TYPES, fileExtension } from '../src/lib/model';
 import { applyLoginItem, createTray, loadPreferences, loginItemSupported, savePreferences, type Preferences } from './background';
 import { DEFAULT_USER } from '../src/lib/model';
 import { localDate } from '../src/lib/dates';
@@ -43,6 +44,11 @@ const glass = process.env.HORA_NO_GLASS !== '1' && (isMac || (process.platform =
 /** Deletion safety copies kept beside the database; migration and restore copies are never pruned. */
 const MAX_DELETE_BACKUPS = 20;
 const LOG_STATUSES: readonly LogStatus[] = ['done', 'missed', 'rest', 'none'];
+/**
+ * Linked files open with their default app, except programs and scripts: a link in an imported backup must never be
+ * able to run code on a double-click. Those can only be shown in File Explorer.
+ */
+const NEVER_OPEN = new Set(['exe', 'msi', 'bat', 'cmd', 'com', 'scr', 'pif', 'cpl', 'ps1', 'psm1', 'vbs', 'vbe', 'js', 'jse', 'wsf', 'wsh', 'hta', 'lnk', 'url', 'reg', 'jar', 'appx', 'msix', 'application', 'gadget', 'inf', 'sh', 'command', 'app']);
 
 /**
  * Image attachments are served from the database over this private scheme, so workspace loads carry a short URL
@@ -351,9 +357,16 @@ app.whenReady().then(async () => {
     const tags = data.tags === undefined ? existing?.tags || '[]' : (() => { if (!Array.isArray(data.tags) || data.tags.length > 20) throw new Error('Use up to 20 tags.'); return JSON.stringify([...new Set(data.tags.map(tag => text(tag, 100).trim()).filter(Boolean))]); })();
     const deadline = data.deadline === undefined ? existing?.deadline || null : data.deadline === null ? null : text(data.deadline, 100);
     if (deadline && Number.isNaN(Date.parse(deadline))) throw new Error('Invalid deadline.');
+    const type = existing?.type || choice(data.type || 'note', ITEM_TYPES);
+    // An image keeps its stored picture unless new image data arrives; a linked file stores only a full path.
+    let content = existing?.content || '';
+    if (data.content !== undefined) {
+      if (type === 'attachment') { if (String(data.content).startsWith('data:image/')) content = text(data.content, 32 * 1024 * 1024); }
+      else if (type === 'file') { const location = text(data.content, 4096); if (!path.isAbsolute(location)) throw new Error('A linked file needs its full location.'); content = location; }
+      else content = text(data.content, 32 * 1024 * 1024);
+    }
     const patch = { boardId, parentId, title: data.title === undefined ? existing?.title || 'Untitled' : text(data.title).trim() || 'Untitled',
-      content: data.content === undefined || (existing?.type === 'attachment' && !String(data.content).startsWith('data:image/')) ? existing?.content || '' : text(data.content, 32 * 1024 * 1024),
-      type: existing?.type || choice(data.type || 'note', ['note', 'todo', 'folder', 'attachment']),
+      content, type,
       priority: data.priority === undefined ? existing?.priority || 'None' : choice(data.priority, ['None', 'Low', 'Medium', 'High', 'Urgent']),
       isDone: data.isDone === undefined ? !!existing?.isDone : boolean(data.isDone), isPinned: data.isPinned === undefined ? !!existing?.isPinned : boolean(data.isPinned),
       tags, deadline, updatedAt: new Date() };
@@ -366,6 +379,30 @@ app.whenReady().then(async () => {
     let changed = true;
     while (changed) { changed = false; for (const entry of entries) if (entry.parentId && descendants.has(entry.parentId) && !descendants.has(entry.id)) { descendants.add(entry.id); changed = true; } }
     db.delete(notes).where(inArray(notes.id, [...descendants])).run();
+  });
+  /** The path of a linked-file item; only paths stored on 'file' items can be opened or revealed. */
+  const linkedFile = (input: unknown) => {
+    const row = db.select({ type: notes.type, content: notes.content }).from(notes).where(eq(notes.id, text(input, 200))).get();
+    if (row?.type !== 'file' || !row.content || !path.isAbsolute(row.content)) throw new Error('This linked file is no longer in your workspace.');
+    return row.content;
+  };
+  handle('file:open', async input => {
+    const location = linkedFile(input);
+    if (!existsSync(location)) throw new Error('This file was moved or deleted. Remove the link, or drop the file in again.');
+    if (NEVER_OPEN.has(fileExtension(location))) throw new Error('Programs and scripts aren’t opened from HORA. Use Show in File Explorer instead.');
+    const error = await shell.openPath(location); if (error) throw new Error(error);
+  });
+  handle('file:reveal', input => {
+    const location = linkedFile(input);
+    if (!existsSync(location)) throw new Error('This file was moved or deleted.');
+    shell.showItemInFolder(location);
+  });
+  handle('file:info', async input => {
+    if (!Array.isArray(input) || input.length > 5000) throw new Error('Invalid files.');
+    return Promise.all(input.map(async raw => {
+      const id = text(raw, 200);
+      try { const info = await stat(linkedFile(id)); return { id, exists: true, size: info.isFile() ? info.size : 0 }; } catch { return { id, exists: false, size: 0 }; }
+    }));
   });
   handle('note:daily', input => db.transaction(tx => {
     const date = day(input); const existing = tx.select({ id: notes.id }).from(notes).where(eq(notes.dailyDate, date)).get(); if (existing) return existing.id;

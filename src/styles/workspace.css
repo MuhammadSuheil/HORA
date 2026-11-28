@@ -196,3 +196,49 @@
 .focus-mode { position: fixed; inset: 0; z-index: 60; max-width: none; overflow-y: auto; background: var(--app-tint); backdrop-filter: saturate(160%) blur(60px); -webkit-backdrop-filter: saturate(160%) blur(60px); padding: 24px max(5vw, calc((100vw - 1100px) / 2)) 48px; }
 .attachment-view { padding: 24px; text-align: center; }
 .attachment-view img { max-width: 100%; max-height: 65vh; object-fit: contain; border-radius: 12px; }
+
+/* Linked files in a board: a plain icon, the name, and its type and size (or that it's missing). */
+.board-file { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 8px; border-radius: 10px; text-align: left; transition: background-color .15s; }
+.board-file:hover { background: var(--fill-soft); }
+.board-file-icon { display: grid; place-items: center; flex-shrink: 0; color: var(--board-color, var(--accent)); }
+.board-file-text { flex: 1; min-width: 0; }
+.board-file-text strong { display: block; font-size: 13.5px; font-weight: 600; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.board-file-text small { display: block; margin-top: 1px; font-size: 11.5px; color: var(--secondary); font-variant-numeric: tabular-nums; }
+.board-file.missing .board-file-icon, .board-file.missing strong { color: var(--muted); }
+.board-file.missing small { color: var(--danger-ink); }
+
+/* Files dragged in from File Explorer */
+.bento-card.file-drop-target { box-shadow: var(--glass-edge), 0 0 0 2px var(--accent), var(--shadow-hover); }
+.bento-card.file-drop-target::after {
+  content: attr(data-drop-label); position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px;
+  border-radius: inherit; font-size: 14px; font-weight: 600; color: var(--accent-ink); text-align: center;
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-solid)); pointer-events: none; animation: fade-in .15s ease;
+}
+.bento-grid.file-drop { border-radius: var(--radius-xl); outline: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 8px; }
+.shelter-drop-hint {
+  position: fixed; left: 50%; bottom: 28px; z-index: 50; transform: translateX(-50%); padding: 9px 16px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; color: #fff; background: var(--accent); box-shadow: var(--shadow-pop); pointer-events: none; animation: toast-in .3s var(--ease);
+}
+
+/* Notes: embedded images, attachment links, Obsidian-style properties, and the drop target while writing */
+.markdown .markdown-image { display: block; max-width: 100%; max-height: 520px; margin: 14px 0; border-radius: 12px; object-fit: contain; box-shadow: 0 0 0 .5px var(--border), var(--shadow-card); }
+.markdown .attachment-link { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px 1px 6px; border-radius: 7px; background: var(--accent-fill); text-decoration: none; }
+.markdown .attachment-link:hover { text-decoration: none; filter: brightness(.97); }
+.markdown .attachment-link.missing { color: var(--muted); background: var(--fill-soft); text-decoration: line-through; }
+.note-properties-table { display: grid; gap: 0; margin: 0 0 18px; padding: 6px 0; border-radius: 12px; background: var(--fill-soft); font-size: 13px; }
+.note-properties-table > div { display: grid; grid-template-columns: minmax(90px, 160px) 1fr; gap: 12px; padding: 5px 14px; }
+.note-properties-table dt { color: var(--muted); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-properties-table dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.source-pane { position: relative; }
+.source-pane.dropping textarea { background: color-mix(in srgb, var(--accent) 5%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 50%, transparent); }
+.source-pane.dropping::after { content: 'Drop to attach · images are embedded, other files are linked'; position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff; background: var(--accent); pointer-events: none; white-space: nowrap; }
+
+/* A linked file opened from Shelter or search */
+.linked-file-view { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 560px; margin: 24px auto; padding: 32px 28px; text-align: center; }
+.linked-file-glyph { color: var(--accent); margin-bottom: 4px; }
+.linked-file-view > strong { font-size: 18px; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.linked-file-view code { max-width: 100%; padding: 4px 10px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--secondary); background: var(--fill-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.linked-file-status { font-size: 13px; color: var(--secondary); }
+.linked-file-status.missing { color: var(--danger-ink); }
+.linked-file-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 8px 0; }
+.linked-file-view small { font-size: 12px; color: var(--muted); }

@@ -1,4 +1,4 @@
-import { TRACKER_ICONS, type Item, type TrackerMode, type TrackerOption, type TrackerSlot, type Workspace } from './model';
+import { ITEM_TYPES, TRACKER_ICONS, type Item, type TrackerMode, type TrackerOption, type TrackerSlot, type Workspace } from './model';
 export const TRACKER_MODES: readonly TrackerMode[] = ['daily', 'list'];
 export const MAX_TRACKER_OPTIONS = 12;
 export const MAX_TRACKER_SLOTS = 12;
@@ -68,7 +68,7 @@ export function validateBackup(value: unknown): Workspace {
     for (const rawItem of board.items) {
       const item = record(rawItem); const itemId = unique(item.id);
       if (item.boardId !== id) throw new Error('Item belongs to a different board.');
-      text(item.title); text(item.content, 32 * 1024 * 1024); choice(item.type, ['note', 'todo', 'folder', 'attachment']);
+      text(item.title); text(item.content, 32 * 1024 * 1024); choice(item.type, ITEM_TYPES);
       choice(item.priority, ['None', 'Low', 'Medium', 'High', 'Urgent']); boolean(item.isDone); boolean(item.isPinned);
       if (item.deadline !== null && (typeof item.deadline !== 'string' || Number.isNaN(Date.parse(item.deadline)))) throw new Error('Invalid deadline.');
       if (!Array.isArray(item.tags) || item.tags.length > 20) throw new Error('Invalid tags.'); item.tags.forEach(tag => text(tag, 100));

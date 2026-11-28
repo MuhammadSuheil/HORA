@@ -1,15 +1,21 @@
 import type { NavigateFunction } from 'react-router-dom';
-import { ArrowUpRight, CircleCheck, FileText, Folder, Image, ListTodo, Maximize2, PanelsTopLeft, Pencil, Pin, Plus, RotateCcw, Star, Trash2 } from 'lucide-react';
+import { ArrowUpRight, CircleCheck, Copy, FileText, Folder, FolderOpen, Image, ListTodo, Maximize2, PanelsTopLeft, Pencil, Pin, Plus, RotateCcw, Star, Trash2, Unlink } from 'lucide-react';
+import { openLinkedFile, revealLinkedFile } from './files';
+import { isDesktop } from './api';
 import { useWorkspace, openCapture, openBoardForm } from './store';
 import type { Board, Item } from './model';
 import type { MenuItem } from './menu';
 
-const nouns = { note: 'note', todo: 'task', folder: 'folder', attachment: 'image' } as const;
+const nouns = { note: 'note', todo: 'task', folder: 'folder', attachment: 'image', file: 'file link' } as const;
 const capitalized = (value: string) => value[0].toUpperCase() + value.slice(1);
 
 /** Asks first, then deletes a note, task, folder (with its contents), or image. */
 export async function deleteItem(item: Item): Promise<boolean> {
   const { confirm, act } = useWorkspace.getState(); const noun = nouns[item.type];
+  if (item.type === 'file') {
+    if (!await confirm('Remove this link?', `“${item.title}” is removed from HORA. The file itself stays where it is on your computer.`)) return false;
+    return !!await act(client => client.deleteNote(item.id), 'Link removed');
+  }
   const contents = item.type === 'folder' ? ' and everything inside it' : '';
   if (!await confirm(`Delete this ${noun}?`, `“${item.title}”${contents} will be deleted. A safety backup is saved first.`)) return false;
   return !!await act(client => client.deleteNote(item.id), `${capitalized(noun)} deleted`);
@@ -29,6 +35,12 @@ export function itemMenu(item: Item, navigate: NavigateFunction, { inShelter = f
   if (item.type === 'todo') return [
     { label: item.isDone ? 'Reopen Task' : 'Mark as Complete', icon: item.isDone ? RotateCcw : CircleCheck, onSelect: () => toggleDone(item) },
     { label: 'Edit Task…', icon: Pencil, onSelect: () => navigate(`/tasks?item=${item.id}`) }, ...reveal, 'separator', remove,
+  ];
+  if (item.type === 'file') return [
+    { label: 'Open', icon: ArrowUpRight, disabled: !isDesktop, onSelect: () => openLinkedFile(item) },
+    { label: 'Show in File Explorer', icon: FolderOpen, disabled: !isDesktop, onSelect: () => revealLinkedFile(item) },
+    { label: 'Copy Path', icon: Copy, onSelect: () => void navigator.clipboard.writeText(item.content).then(() => useWorkspace.getState().notify('Path copied')) },
+    ...reveal, 'separator', { label: 'Remove Link', icon: Unlink, danger: true, onSelect: () => void deleteItem(item) },
   ];
   if (item.type === 'folder') return [
     { label: 'Add a Note Here', icon: Plus, onSelect: () => openCapture('note', item.boardId, item.id) },

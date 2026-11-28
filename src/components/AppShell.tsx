@@ -41,6 +41,14 @@ export function AppShell() {
     else if (command === 'search') useWorkspace.setState({ searchOpen: true });
     else void useWorkspace.getState().act(client => client.dailyNote(localDate())).then(result => { if (result) navigate(`/note/${result.value}`); });
   })), [navigate]);
+  // Files dropped outside a drop zone (a Shelter board or a note) do nothing, instead of the window opening them.
+  useEffect(() => {
+    const isFiles = (event: DragEvent) => !!event.dataTransfer && [...event.dataTransfer.types].includes('Files');
+    const over = (event: DragEvent) => { if (!isFiles(event)) return; event.preventDefault(); event.dataTransfer!.dropEffect = 'none'; };
+    const drop = (event: DragEvent) => { if (!isFiles(event)) return; event.preventDefault(); useWorkspace.getState().notify('Drop files onto a Shelter board, or into a note while writing.'); };
+    window.addEventListener('dragover', over); window.addEventListener('drop', drop);
+    return () => { window.removeEventListener('dragover', over); window.removeEventListener('drop', drop); };
+  }, []);
   // <details> menus close like native ones: on an outside press, on Escape, and after choosing an item.
   useEffect(() => {
     const menus = () => document.querySelectorAll<HTMLDetailsElement>('details.board-menu[open], details.board-add[open]');

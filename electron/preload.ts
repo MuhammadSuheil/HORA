@@ -1,6 +1,6 @@
 ﻿// Sandboxed Electron preloads use CommonJS even when the application uses ESM.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 import type { AppCommand, DesktopAPI } from '../src/lib/model';
 const COMMANDS: readonly AppCommand[] = ['new-note', 'daily', 'search'];
 const isCommand = (value: unknown): value is AppCommand => COMMANDS.includes(value as AppCommand);
@@ -18,6 +18,9 @@ const api: DesktopAPI = {
   saveTrackerEntry: data => ipcRenderer.invoke('tracker:entry', data), deleteTrackerEntry: id => ipcRenderer.invoke('tracker:entry:delete', id),
   saveUser: data => ipcRenderer.invoke('user:save', data), exportBackup: () => ipcRenderer.invoke('data:export'), importBackup: () => ipcRenderer.invoke('data:import'),
   dataLocation: () => ipcRenderer.invoke('data:location'), openExternal: url => ipcRenderer.invoke('external:open', url),
+  openFile: id => ipcRenderer.invoke('file:open', id), revealFile: id => ipcRenderer.invoke('file:reveal', id), fileInfo: ids => ipcRenderer.invoke('file:info', ids),
+  // Electron no longer exposes File.path; this is the supported way to learn where a dropped file lives.
+  pathForFile: file => { try { return webUtils.getPathForFile(file); } catch { return ''; } },
   getPreferences: () => ipcRenderer.invoke('app:preferences'), setPreferences: data => ipcRenderer.invoke('app:preferences:set', data),
   onCommand: listener => {
     const handler = (_event: unknown, command: unknown) => { if (isCommand(command)) listener(command); };

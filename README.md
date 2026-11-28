@@ -6,15 +6,15 @@
 
 **A calm, local-first desktop workspace for notes, tasks, habits — and anything else you want to keep track of.**
 
-[![Version](https://img.shields.io/badge/version-0.5.1-007aff?style=flat-square)](#download)
+[![Version](https://img.shields.io/badge/version-0.6.0-007aff?style=flat-square)](#download)
 [![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=flat-square&logo=windows&logoColor=white)](#download)
 [![Electron](https://img.shields.io/badge/Electron-41-47848f?style=flat-square&logo=electron&logoColor=white)](https://www.electronjs.org/)
 [![React](https://img.shields.io/badge/React-19-61dafb?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![SQLite](https://img.shields.io/badge/SQLite-local-003b57?style=flat-square&logo=sqlite&logoColor=white)](https://www.sqlite.org/)
-[![Tests](https://img.shields.io/badge/tests-29%20unit%20%C2%B7%2013%20e2e-34c759?style=flat-square)](#quality)
+[![Tests](https://img.shields.io/badge/tests-39%20unit%20%C2%B7%2016%20e2e-34c759?style=flat-square)](#quality)
 
-[Download](#download) · [Tour](#a-quick-tour) · [Trackers](#trackers-track-anything) · [How it works](#how-it-works) · [Develop](#develop)
+[Download](#download) · [Tour](#a-quick-tour) · [Trackers](#trackers-track-anything) · [From Obsidian](#coming-from-obsidian) · [How it works](#how-it-works) · [Develop](#develop)
 
 <br/>
 
@@ -142,6 +142,33 @@ Mark which options **count** (Mosque and Home count; Missed doesn't) and hora tu
 
 </details>
 
+## Coming from Obsidian
+
+Bring your vault with you. **Drag the vault folder onto Shelter**, or use **Shelter → Import** or **Settings → Your data → Choose Folder**.
+
+| In your vault | In hora |
+| --- | --- |
+| Top-level folders | Boards (an existing board with the same name is reused) |
+| Deeper folders | Folders inside those boards |
+| `[[Note]]`, `[[Note\|alias]]`, `[[Note#Heading]]` | Links and backlinks, exactly as written |
+| `![[image.png]]`, `![](assets/image.png)` | Images stored in hora and shown inline, moved next to the note that uses them |
+| `[text](Other note.md)` | `[[Other note\|text]]` |
+| Frontmatter (`tags`, `status`, …) and `#inline/tags` | Tags, plus a properties table at the top of the note |
+| `.obsidian`, `.trash`, and other hidden folders | Skipped |
+
+### Drop anything in
+
+Drag files from File Explorer straight onto a board, or into a note while you write (pasting images works too):
+
+| You drop | hora |
+| --- | --- |
+| **PNG, JPEG, GIF, WebP** (up to 10 MB) | Stores the image: shown on the board, or embedded in the note |
+| **Markdown or text** | Creates a note from it |
+| **PDF, Word, Excel, slides, video, anything else** | Keeps a **link** to the file where it is — nothing is copied, so the workspace stays light. Double-click opens it in its own app; right-click for **Show in File Explorer** or **Copy Path**. A moved or deleted file is marked missing. |
+
+> [!TIP]
+> Programs and scripts (`.exe`, `.bat`, `.ps1`, …) are never launched from a link — only shown in File Explorer — so an imported link can't run code on a double-click.
+
 ## Runs quietly in the background
 
 Closing the window keeps hora in the system tray. After a minute hidden, it hands over to a tiny tray-only process — **about 23 MB and 0% CPU** in Task Manager — and wakes back into the full app in well under a second.
@@ -259,9 +286,9 @@ hora/
 | Check | Command | Covers |
 | --- | --- | --- |
 | Lint & types | `npm run lint` | ESLint + strict TypeScript |
-| Unit | `npm test` | Dates, streaks, layout, backups, store, tracker rules & statistics (29 tests) |
-| Browser | `npm run test:e2e` | 13 workflows: notes, Shelter drag & resize, menus, habits, trackers, editor, backup round trip, splash, no overflow from 390 px to desktop |
-| Desktop | `npm run test:desktop` | Electron + SQLite on an isolated database: migrations, CRUD, image protocol, trackers, window fitting, tray actions |
+| Unit | `npm test` | Dates, streaks, layout, backups, store, tracker rules & statistics, Obsidian import planning (39 tests) |
+| Browser | `npm run test:e2e` | 16 workflows: notes, Shelter drag & resize, menus, habits, trackers, tracker editor, file drops, vault import, backup round trip, splash, heatmap, no overflow from 390 px to desktop |
+| Desktop | `npm run test:desktop` | Electron + SQLite on an isolated database: migrations, CRUD, image protocol, trackers, linked files, window fitting, heatmap hover, tray actions |
 | Performance | `npm run test:perf` | Startup, IPC, typing, and Task Manager memory/CPU through close → tray-only → wake |
 | Package | `npm run test:package` | The installed `HORA.exe`: native SQLite, persistence, version |
 

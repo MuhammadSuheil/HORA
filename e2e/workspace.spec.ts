@@ -126,7 +126,7 @@ test('create a board, habit, task, folder, and local image', async ({ page }) =>
   await page.getByLabel('Title', { exact: true }).fill('Reference'); await page.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(card.getByRole('button', { name: 'Reference', exact: true })).toBeVisible();
   await card.locator('.board-add summary').click(); await card.getByRole('button', { name: 'Image', exact: true }).click();
-  await page.locator('input[type=file]').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jG1kAAAAASUVORK5CYII=', 'base64') });
+  await page.getByRole('dialog').locator('input[type=file]').setInputFiles({ name: 'pixel.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jG1kAAAAASUVORK5CYII=', 'base64') });
   await page.getByRole('button', { name: 'Create', exact: true }).click(); await expect(page.getByRole('img', { name: 'pixel.png' })).toBeVisible();
   await page.goto('/#/getgood'); await page.getByRole('button', { name: 'New habit', exact: true }).click(); await page.getByLabel('Habit', { exact: true }).fill('Write for 10 minutes'); await page.getByRole('button', { name: 'Save habit', exact: true }).click();
   await expect(page.getByRole('button', { name: /Write for 10 minutes Personal/ })).toBeVisible();
@@ -302,4 +302,79 @@ test('launch splash shows the wordmark, then pixel-dissolves into the workspace'
   await expect(page.locator('html')).toHaveAttribute('data-splash', 'done');
   await page.getByRole('button', { name: 'New note', exact: true }).first().click();
   await expect(page.getByLabel('Title', { exact: true })).toBeVisible();
+});
+
+/** Simulates dropping files from File Explorer onto an element (the browser workspace has no file paths). */
+async function dropFiles(page: Page, selector: string, files: { name: string; type: string; base64?: string; text?: string }[]) {
+  await page.locator(selector).first().evaluate((element, files) => {
+    const transfer = new DataTransfer();
+    for (const file of files) {
+      const bytes = file.base64 ? Uint8Array.from(atob(file.base64), character => character.charCodeAt(0)) : new TextEncoder().encode(file.text || '');
+      transfer.items.add(new File([bytes], file.name, { type: file.type }));
+    }
+    for (const type of ['dragenter', 'dragover', 'drop']) element.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer }));
+  }, files);
+}
+const PIXEL = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jG1kAAAAASUVORK5CYII=';
+
+test('files dropped on a board become notes and images; files dropped into a note are embedded', async ({ page }) => {
+  await seed(page); await page.goto('/#/notes');
+  const card = page.locator('.bento-card').filter({ has: page.getByRole('heading', { name: 'Everyday things' }) });
+  await dropFiles(page, '.bento-card:has(h2:text-is("Everyday things"))', [{ name: 'Groceries.md', type: 'text/markdown', text: '---\ntags: [home]\n---\n- [ ] Milk\n- [ ] Bread #weekly' }, { name: 'receipt.png', type: 'image/png', base64: PIXEL }]);
+  await expect(card.getByRole('button', { name: /^Groceries/ })).toBeVisible();
+  await expect(card.getByRole('img', { name: 'receipt.png' })).toBeVisible();
+  const items = (await stored(page)).boards.find((board: { id: string }) => board.id === 'life').items;
+  expect(items.find((item: { title: string }) => item.title === 'Groceries')).toMatchObject({ type: 'note', tags: ['home', 'weekly'] });
+  // A PDF can't be linked from the browser workspace (no file paths): it's skipped with an explanation.
+  await dropFiles(page, '.bento-card:has(h2:text-is("Everyday things"))', [{ name: 'manual.pdf', type: 'application/pdf', text: '%PDF' }]);
+  await expect(page.getByRole('alert')).toContainText('needs the desktop app');
+  // Writing: drop an image into the note and it is stored, embedded, and shown.
+  await card.getByRole('button', { name: /^Groceries/ }).click();
+  await page.getByLabel('Note content').click(); await page.keyboard.press('Control+End');
+  await dropFiles(page, 'textarea[aria-label="Note content"]', [{ name: 'shelf.png', type: 'image/png', base64: PIXEL }]);
+  await expect(page.getByLabel('Note content')).toHaveValue(/!\[shelf\.png\]\(attachment:[0-9a-f-]+\)/);
+  await expect.poll(() => page.locator('.preview-pane img.markdown-image').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(1);
+  await expect(page.locator('.note-properties-table')).toContainText('home');
+  // The image lives in the board's Attachments folder.
+  await page.keyboard.press('Control+s'); await page.goto('/#/notes');
+  await expect(card.getByRole('button', { name: 'Attachments', exact: true })).toBeVisible();
+  await expect(card.getByRole('img', { name: 'shelf.png' })).toBeVisible();
+});
+
+test('an Obsidian vault imports as boards with links, embeds, tags, and properties', async ({ page }, testInfo) => {
+  const { mkdir, writeFile } = await import('node:fs/promises'); const path = await import('node:path');
+  const root = testInfo.outputPath('My Vault');
+  await mkdir(path.join(root, 'Projects', 'Ideas'), { recursive: true }); await mkdir(path.join(root, '.obsidian'), { recursive: true }); await mkdir(path.join(root, 'Assets'), { recursive: true });
+  await writeFile(path.join(root, 'Start here.md'), '# Welcome\nGo to [[Roadmap|the roadmap]].');
+  await writeFile(path.join(root, 'Projects', 'Roadmap.md'), '---\nstatus: active\ntags: [planning]\n---\n## Next\n![[sketch.png]]\nIdeas live in [this note](Ideas/Someday.md). #focus');
+  await writeFile(path.join(root, 'Projects', 'Ideas', 'Someday.md'), 'Maybe one day. Back to [[Start here]].');
+  await writeFile(path.join(root, 'Assets', 'sketch.png'), Buffer.from(PIXEL, 'base64'));
+  await writeFile(path.join(root, '.obsidian', 'app.json'), '{}');
+  await seed(page); await page.goto('/#/settings');
+  await page.getByLabel('Import a folder of Markdown files').setInputFiles(root);
+  await expect(page.getByRole('status').filter({ hasText: 'Imported 3 notes and 1 image' })).toBeVisible();
+  const workspace = await stored(page);
+  const titles = workspace.boards.map((board: { title: string }) => board.title);
+  expect(titles).toEqual(expect.arrayContaining(['My Vault', 'Projects'])); expect(titles).not.toContain('Assets');
+  const roadmap = workspace.boards.flatMap((board: { items: { title: string }[] }) => board.items).find((item: { title: string }) => item.title === 'Roadmap');
+  expect(roadmap.tags).toEqual(['planning', 'focus']); expect(roadmap.content).toContain('[[Someday|this note]]');
+  await page.goto(`/#/note/${roadmap.id}`);
+  await expect(page.locator('.preview-pane .note-properties-table')).toContainText('active');
+  await expect(page.locator('.preview-pane img.markdown-image')).toBeVisible();
+  await page.locator('.preview-pane').getByRole('link', { name: 'this note' }).click();
+  await expect(page.getByLabel('Note title')).toHaveValue('Someday');
+  await expect(page.locator('.backlinks').getByRole('link', { name: 'Roadmap' })).toBeVisible();
+});
+
+test('the Showing Up heatmap keeps its size and position on hover', async ({ page }) => {
+  await seed(page);
+  const heatmap = page.locator('.dashboard-bottom .heatmap'); await expect(heatmap).toBeVisible();
+  // Measured against its panel, since hovering scrolls the page to the cell.
+  const box = () => heatmap.evaluate(element => { const grid = element.getBoundingClientRect(); const panel = element.closest('.panel')!.getBoundingClientRect(); return { x: grid.x - panel.x, y: grid.y - panel.y, width: grid.width, height: grid.height }; });
+  await heatmap.scrollIntoViewIfNeeded(); const before = await box(); const cells = page.locator('.dashboard-bottom .heat-cell');
+  for (const index of [await cells.count() - 1, 6, 0]) {
+    await cells.nth(index).hover(); await page.waitForTimeout(250);
+    expect(await box()).toEqual(before);
+    expect(await page.locator('.dashboard-bottom .heatmap-scroll').evaluate(element => element.offsetHeight === element.clientHeight && element.offsetWidth === element.clientWidth)).toBe(true); // no scrollbar taking room
+  }
 });

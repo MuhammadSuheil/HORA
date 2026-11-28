@@ -1,4 +1,6 @@
-export type ItemType = 'note' | 'todo' | 'folder' | 'attachment';
+/** attachment: an image stored in the workspace. file: a link to a file on disk (its path), opened with its own app. */
+export type ItemType = 'note' | 'todo' | 'folder' | 'attachment' | 'file';
+export const ITEM_TYPES: readonly ItemType[] = ['note', 'todo', 'folder', 'attachment', 'file'];
 export type Priority = 'None' | 'Low' | 'Medium' | 'High' | 'Urgent';
 export type LogStatus = 'done' | 'missed' | 'rest' | 'none';
 export type Theme = 'light' | 'dark' | 'system';
@@ -75,6 +77,13 @@ export interface DesktopAPI {
   /** Desktop only: background (tray) preferences. */
   getPreferences?(): Promise<AppPreferences>;
   setPreferences?(data: Partial<Pick<AppPreferences, 'closeToTray' | 'openAtLogin'>>): Promise<AppPreferences>;
+  /** Desktop only: open a linked file with its default app, or show it in File Explorer. */
+  openFile?(id: string): Promise<void>;
+  revealFile?(id: string): Promise<void>;
+  /** Desktop only: whether linked files still exist, and their size. */
+  fileInfo?(ids: string[]): Promise<{ id: string; exists: boolean; size: number }[]>;
+  /** Desktop only: the full path of a file dropped from File Explorer ('' when it has none). */
+  pathForFile?(file: File): string;
   /** Desktop only: subscribe to tray commands; returns an unsubscribe function. */
   onCommand?(listener: (command: AppCommand) => void): () => void;
 }
@@ -85,7 +94,23 @@ export const allItems = (workspace: Workspace) => workspace.boards.flatMap(board
 /** Image attachments are inline data in the browser workspace and hora-asset:// URLs on the desktop. */
 export const isImageSource = (value: string) => value.startsWith('data:image/') || value.startsWith('hora-asset://');
 export const tagsFromText = (value: string) => [...new Set(value.split(',').map(tag => tag.trim().replace(/^#/, '').toLowerCase()).filter(Boolean))].slice(0, 20);
-export const excerpt = (value: string, limit = 140) => value.replace(/[#*`>[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, limit);
+/** A plain-text preview: no frontmatter, images, or link syntax (links keep their label). */
+export const excerpt = (value: string, limit = 140) => value
+  .replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, '')
+  .replace(/!\[\[[^\]\n]*\]\]|!\[[^\]\n]*\]\([^)\n]*\)/g, ' ')
+  .replace(/\[\[([^\]\n|]*\|)?([^\]\n]*)\]\]/g, '$2')
+  .replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, '$1')
+  .replace(/[#*`>[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, limit);
+/** The note a wiki link points to: [[Note]], [[Note|alias]], [[Note#Heading]], or an embed ![[Note]]. */
+export const linkTarget = (inner: string) => inner.split('|')[0].split('#')[0].trim();
 export function wikiLinks(content: string): string[] {
-  return [...content.matchAll(/\[\[([^\]\n]+)\]\]/g)].map(match => match[1].trim());
+  return [...content.matchAll(/\[\[([^\]\n]+)\]\]/g)].map(match => linkTarget(match[1])).filter(Boolean);
+}
+/** Markdown references to stored images and linked files use this scheme: ![name](attachment:<item id>). */
+export const ATTACHMENT_SCHEME = 'attachment:';
+export const fileExtension = (name: string) => { const dot = name.lastIndexOf('.'); return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLowerCase() : ''; };
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`; const units = ['KB', 'MB', 'GB']; let value = bytes / 1024; let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
 }

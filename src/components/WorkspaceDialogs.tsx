@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Search, Folder, CalendarDays, CircleCheck, CornerDownLeft, Check, X, Plus, Settings2, ListChecks } from 'lucide-react';
+import { FileText, Search, Folder, CalendarDays, CircleCheck, CornerDownLeft, Check, X, Plus, Settings2, ListChecks, Paperclip } from 'lucide-react';
 import { BoardForm } from './BoardForm';
 import { ContextMenuHost } from './ContextMenu';
 import { Modal } from './ui';
@@ -53,7 +53,7 @@ function CommandSearch() {
   const close = () => useWorkspace.setState({ searchOpen: false });
   const go = (path: string) => { close(); navigate(path); };
   const boardOf = (id: string) => workspace.boards.find(board => board.id === id);
-  const results = query.trim() ? allItems(workspace).filter(item => item.type !== 'attachment' && `${item.title} ${item.content} ${item.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase())).slice(0, 12).map(item => ({ id: item.id, title: item.title, detail: `${item.type === 'todo' ? 'Task' : item.type === 'folder' ? 'Folder' : 'Note'} · ${boardOf(item.boardId)?.title || ''}`, color: boardOf(item.boardId)?.color, icon: item.type === 'todo' ? CircleCheck : item.type === 'folder' ? Folder : FileText, action: () => go(item.type === 'todo' ? `/tasks?item=${item.id}` : item.type === 'folder' ? `/notes?board=${item.boardId}` : `/note/${item.id}`) })) : [
+  const results = query.trim() ? allItems(workspace).filter(item => item.type !== 'attachment' && `${item.title} ${item.content} ${item.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase())).slice(0, 12).map(item => ({ id: item.id, title: item.title, detail: `${item.type === 'todo' ? 'Task' : item.type === 'folder' ? 'Folder' : item.type === 'file' ? 'Linked file' : 'Note'} · ${boardOf(item.boardId)?.title || ''}`, color: boardOf(item.boardId)?.color, icon: item.type === 'todo' ? CircleCheck : item.type === 'folder' ? Folder : item.type === 'file' ? Paperclip : FileText, action: () => go(item.type === 'todo' ? `/tasks?item=${item.id}` : item.type === 'folder' ? `/notes?board=${item.boardId}` : `/note/${item.id}`) })) : [
     { id: 'daily', title: 'Open Today’s Page', detail: localDate(), color: '#ff9500', icon: CalendarDays, action: async () => { const result = await act(client => client.dailyNote(localDate())); if (result) go(`/note/${result.value}`); } },
     { id: 'new', title: 'Create a Note', detail: `${modKey} N`, color: '#007aff', icon: Plus, action: () => { close(); useWorkspace.setState({ capture: { type: 'note' } }); } },
     { id: 'shelter', title: 'Go to Shelter', detail: 'Boards & collections', color: '#5856d6', icon: Folder, action: () => go('/notes') },
